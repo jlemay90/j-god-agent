@@ -99,12 +99,12 @@ class GuardianCiTests(unittest.TestCase):
                     self.assertNotIn("fictional-test-token", json.dumps(report))
 
     def test_diagnostic_exits_nonzero_on_evidenced_failure(self):
+        failing_run = run(conclusion="failure")
+        failing_run["created_at"] = datetime.now(timezone.utc).isoformat()
         with patch.dict(guardian.os.environ, {"GITHUB_TOKEN": "dummy", "GITHUB_REPOSITORY": "jlemay90/j-god-agent"}, clear=True):
-            with patch.object(guardian, "fetch_ci_runs", return_value={"workflow_runs": [run(conclusion="failure")]}):
+            with patch.object(guardian, "fetch_ci_runs", return_value={"workflow_runs": [failing_run]}):
                 with patch.object(guardian, "write_summary") as summary:
-                    with patch.object(guardian, "datetime") as dt:
-                        dt.now.return_value = NOW
-                        self.assertEqual(guardian.main([]), 1)
+                    self.assertEqual(guardian.main([]), 1)
                     self.assertEqual(summary.call_args.args[0]["status"], "ATTENTION")
 
 
